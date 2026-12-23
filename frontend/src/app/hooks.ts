@@ -1,7 +1,8 @@
 import {useRef, useState} from 'react'
 import {useDispatch, useSelector} from 'react-redux'
 import {AccountError} from '../features/api/accountApi'
-import {sessionExpired} from '../features/user/userSlice'
+import {demo} from '../features/demo'
+import {restoreSession, sessionExpired} from '../features/user/userSlice'
 import type {RootState, AppDispatch} from './store'
 
 export const useAppDispatch = useDispatch.withTypes<AppDispatch>()
@@ -22,7 +23,12 @@ export function useAccountRequest() {
         try {
             await operation()
         } catch (cause) {
-            if (signedIn && cause instanceof AccountError && cause.status === 401) {
+            if (demo && cause instanceof AccountError
+                && ((cause.status === 401 && (signedIn || cause.demoExpiresAt === null))
+                || (cause.status === 409 && cause.demoExpiresAt !== null))) {
+                // Another tab may have signed out or started a demo in this browser.
+                await dispatch(restoreSession())
+            } else if (signedIn && cause instanceof AccountError && cause.status === 401) {
                 dispatch(sessionExpired())
             } else {
                 setError(cause instanceof Error ? cause.message : 'Something went wrong. Please try again.')

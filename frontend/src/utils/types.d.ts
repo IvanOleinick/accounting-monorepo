@@ -12,3 +12,8 @@ export interface Credentials {
     login: string
     password: string
 }
+
+export interface AccountSession {
+    profile: UserProfile | null
+    demoExpiresAt: number | null
+}

@@ -19,6 +19,12 @@ The **React** client uses Redux Toolkit for the profile and session state. The *
 3. The [service](backend/src/services/userAccount.service.js) selects the two editable fields. The [repository](backend/src/repositories/userAccount.repository.js) updates the MongoDB document and returns the saved profile.
 4. React updates Redux and closes the editor after success. On failure it shows the error next to the form. Refreshing the page restores the profile through `GET /account/me`.
 
+## Try the isolated portfolio demo
+
+On macOS with Node.js and Docker Desktop, run [AccountManagement_Demo.command](AccountManagement_Demo.command) and open [the local demo](http://127.0.0.1:5180/). Choose **Try demo** to explore a fictional account. Each browser gets its own profile with a 30-minute deadline and an option to delete it immediately.
+
+Read the [demo guide](docs/demo.md) for real MongoDB cleanup checks and the optional free hosting setup. The regular project below includes additional API routes and keeps accounts after logout.
+
 ## Run locally
 
 Use Node.js 22.20, npm and Docker with the MongoDB 8 image. Run the commands below from the repository root in a POSIX shell. The database is temporary and listens only on the local machine.
@@ -65,12 +71,14 @@ With the local API running against the disposable database, run the HTTP checks.
 | Test suite | What it covers |
 | --- | --- |
 | [52 Jest tests](backend/qa/guards.test.js) | Configuration, validation, cookie settings, session expiry, permissions, error messages and request limits |
+| [Demo safeguards](backend/qa/demo-config.test.js) | Database selection, HTTPS origin, cookies and limits |
+| [Demo integration checks](backend/qa/demo.mjs) | Separate browser profiles, stale tabs, session changes, reset and MongoDB TTL removal |
 | [45 HTTP checks](backend/qa/live.mjs) | Registration, sign-in, password changes, persistence, forum operations and access boundaries between two users |
 
 Stop both Node processes with **Ctrl+C**. Run `docker stop account-demo-mongo` to remove the temporary database and its demo data.
 
 ## Scope and configuration
 
-One session per account lasts up to eight hours. Signing in on a second device ends the previous session. Rate limits are local to one API process. The development setup uses loopback HTTP. A deployed instance requires HTTPS and a separate deployment review.
+In the regular app, one session per account lasts up to eight hours. Signing in on a second device ends the previous session. Rate limits are local to one API process. The development setup uses loopback HTTP. A deployed instance requires HTTPS and a separate deployment review.
 
 See the [API and environment guide](docs/api.md) for request examples, permissions and administrative setup, or the [client guide](frontend/README.md) for UI state and error handling.

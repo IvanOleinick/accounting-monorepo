@@ -1,5 +1,7 @@
 import {useState} from 'react'
 import {useAccountRequest, useAppDispatch} from '../../app/hooks'
+import {demo} from '../../features/demo'
+import {EndDemo} from '../Demo'
 import {logout} from '../../features/api/accountApi'
 import {signedOut} from '../../features/user/userSlice'
 import type {UserProfile} from '../../utils/types'
@@ -39,7 +41,7 @@ function Profile({user}: {user: UserProfile}) {
                 <p><strong>Roles:</strong> {user.roles.join(', ') || 'None'}</p>
             </div>
             {notice && <p role="status">{notice}</p>}
-            {error && <p role="alert">Could not confirm logout. {error}</p>}
+            {error && <p role="alert">{!demo && 'Could not confirm logout. '}{error}</p>}
             <div className="actions" aria-busy={pending}>
                 <button disabled={pending} onClick={() => setMode('edit')}>Edit profile</button>
                 <button className="secondary" disabled={pending} onClick={() => setMode('password')}>
@@ -47,6 +49,7 @@ function Profile({user}: {user: UserProfile}) {
                 </button>
             </div>
             <button className="link" disabled={pending} onClick={signOut}>Logout</button>
+            {demo && <EndDemo pending={pending} run={run}/>}
         </>
     )
 }

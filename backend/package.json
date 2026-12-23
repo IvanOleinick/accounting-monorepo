@@ -4,6 +4,8 @@
   "type": "module",
   "description": "forum web service",
   "scripts": {
+    "start:demo": "node src/demo/server.js",
+    "test:demo": "node qa/demo.mjs",
     "dev": "nodemon src/server.js",
     "start": "node src/server.js",
     "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js"

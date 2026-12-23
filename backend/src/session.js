@@ -3,16 +3,21 @@ import {createHash, randomBytes} from 'node:crypto';
 const lifetime = 8 * 60 * 60 * 1000;
 const hash = token => createHash('sha256').update(token).digest('hex');
 
-export function createSession() {
+export function issueToken() {
     const token = randomBytes(32).toString('hex');
+    return {token, digest: hash(token)};
+}
+
+export function createSession() {
+    const {token, digest} = issueToken();
     return {
         token,
-        fields: {sessionHash: hash(token), sessionExpiresAt: new Date(Date.now() + lifetime)}
+        fields: {sessionHash: digest, sessionExpiresAt: new Date(Date.now() + lifetime)}
     };
 }
 
-export function sessionCookies(secure) {
-    const name = secure ? '__Host-account_session' : 'account_session';
+export function sessionCookies(secure, key = 'account_session') {
+    const name = secure ? '__Host-' + key : key;
     const options = {httpOnly: true, sameSite: 'strict', secure, path: '/'};
     return {
         read(req) {
@@ -22,8 +27,8 @@ export function sessionCookies(secure) {
             const token = pair?.slice(prefix.length);
             return token && /^[a-f0-9]{64}$/.test(token) ? hash(token) : null;
         },
-        set(res, token) {
-            res.cookie(name, token, {...options, maxAge: lifetime});
+        set(res, token, maxAge = lifetime) {
+            res.cookie(name, token, {...options, maxAge});
         },
         clear(res) {
             res.clearCookie(name, options);

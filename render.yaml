@@ -1,0 +1,21 @@
+# One same-origin web service. Atlas is provisioned separately, never in this blueprint.
+services:
+  - type: web
+    name: account-management-preview
+    runtime: node
+    region: frankfurt
+    plan: free
+    autoDeployTrigger: "off"
+    buildCommand: >-
+      npm --prefix frontend ci --include=dev --ignore-scripts --no-audit --no-fund &&
+      npm --prefix frontend run build:demo &&
+      npm --prefix backend ci --omit=dev --ignore-scripts --no-audit --no-fund
+    startCommand: node backend/src/demo/server.js
+    healthCheckPath: /health/ready
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: DEMO_MONGO_URI
+        sync: false

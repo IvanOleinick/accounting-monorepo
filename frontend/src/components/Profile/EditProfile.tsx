@@ -20,8 +20,8 @@ function EditProfile({user, close}: Props) {
         event.preventDefault()
         const data = new FormData(event.currentTarget)
         void run(async () => {
-            const profile = await updateUser(user.login, readNames(data))
-            dispatch(setProfile(profile))
+            const session = await updateUser(user.login, readNames(data))
+            dispatch(setProfile(session))
             close('Profile updated.')
         })
     }

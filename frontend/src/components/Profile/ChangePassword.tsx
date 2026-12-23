@@ -1,10 +1,13 @@
 import type {FormEvent} from 'react'
-import {useAccountRequest} from '../../app/hooks'
+import {demo, sample} from '../../features/demo'
+import {SampleDetails} from '../Demo'
+import {useAccountRequest, useAppSelector} from '../../app/hooks'
 import {changePassword} from '../../features/api/accountApi'
 import {passwordHint, validatePassword} from '../../utils/validation'
 import EditorActions from './EditorActions'
 
 function ChangePassword({close}: {close: (message?: string) => void}) {
+    const login = useAppSelector(state => state.user.profile?.login)
     const {run, pending, error, clearError} = useAccountRequest()
 
     function submit(event: FormEvent<HTMLFormElement>) {
@@ -25,18 +28,19 @@ function ChangePassword({close}: {close: (message?: string) => void}) {
     return (
         <>
             <h1>Change password</h1>
-            <form onSubmit={submit} onReset={clearError} noValidate aria-busy={pending}>
+            {demo && login === sample.login && <SampleDetails/>}
+            <form autoComplete={demo ? 'off' : undefined} onSubmit={submit} onReset={clearError} noValidate aria-busy={pending}>
                 <fieldset disabled={pending}>
                     <label>Old password:
-                        <input type="password" name="oldPassword" autoComplete="current-password" required/>
+                        <input type="password" name="oldPassword" autoComplete={demo ? 'off' : 'current-password'} required/>
                     </label>
                     <label>New password:
-                        <input type="password" name="newPassword" autoComplete="new-password"
+                        <input type="password" name="newPassword" autoComplete={demo ? 'off' : 'new-password'}
                                aria-describedby="password-hint" required/>
                     </label>
                     <small id="password-hint">{passwordHint}</small>
                     <label>Confirm password:
-                        <input type="password" name="confirmPassword" autoComplete="new-password" required/>
+                        <input type="password" name="confirmPassword" autoComplete={demo ? 'off' : 'new-password'} required/>
                     </label>
                     {error && <p role="alert">{error}</p>}
                     <EditorActions close={close}/>
