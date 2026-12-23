@@ -1,13 +1,24 @@
+import {randomUUID} from 'node:crypto';
 import {describe, expect, test} from '@jest/globals';
 import {readDemoConfig} from '../src/demo/config.js';
 import {authLimit} from '../src/middlewares/limit.middleware.js';
 import {sessionCookies} from '../src/session.js';
 
 const local = 'mongodb://127.0.0.1:27018/account_portfolio_demo';
+// This fixture only exercises URL validation. No connection is made.
+function atlasUri({username = 'test-user', password = randomUUID()} = {}) {
+    const url = new URL('mongodb+srv://cluster.example.mongodb.net/account_portfolio_demo');
+    url.username = username;
+    url.password = password;
+    url.searchParams.set('retryWrites', 'true');
+    url.searchParams.set('w', 'majority');
+    return url.href;
+}
+
 const hosted = {
     NODE_ENV: 'production', RENDER: 'true', PORT: '10000',
     RENDER_EXTERNAL_URL: 'https://portfolio-preview.onrender.com',
-    DEMO_MONGO_URI: 'mongodb+srv://demo:example@cluster.example.mongodb.net/account_portfolio_demo?retryWrites=true&w=majority'
+    DEMO_MONGO_URI: atlasUri()
 };
 
 describe('Portfolio demo guardrails', () => {
@@ -33,7 +44,9 @@ describe('Portfolio demo guardrails', () => {
         {DEMO_MONGO_URI: hosted.DEMO_MONGO_URI.replace('account_portfolio_demo', 'main')},
         {DEMO_MONGO_URI: hosted.DEMO_MONGO_URI + '&tls=false'},
         {DEMO_MONGO_URI: hosted.DEMO_MONGO_URI + '&tlsAllowInvalidCertificates=true'},
-        {DEMO_MONGO_URI: hosted.DEMO_MONGO_URI.replace('demo:example@', '')}
+        {DEMO_MONGO_URI: atlasUri({username: '', password: ''})},
+        {DEMO_MONGO_URI: atlasUri({username: ''})},
+        {DEMO_MONGO_URI: atlasUri({password: ''})}
     ])('rejects invalid hosted configuration %#', overrides => {
         expect(() => readDemoConfig({...hosted, ...overrides})).toThrow();
     });
