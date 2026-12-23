@@ -2,6 +2,8 @@
 
 A **React and TypeScript** dashboard for registration, sign-in, profile editing and password changes. An **Express API** saves account data in **MongoDB**. If a save fails, the form stays open and keeps the entered values so the user can correct them.
 
+**[Open the live demo](https://account-management-ivan.onrender.com/)** and select **Try demo**. Edit the sample name, save and refresh to see the change. Each browser gets a separate profile that expires after 30 minutes. Use fictional data only. The server may take a minute to wake up after inactivity.
+
 | Sign in | Edit a profile |
 | :---: | :---: |
 | ![Sign-in form with login and password fields](docs/images/sign-in.jpg) | ![Profile editor with the current first and last names](docs/images/edit-profile.jpg) |
@@ -19,7 +21,7 @@ The **React** client uses Redux Toolkit for the profile and session state. The *
 3. The [service](backend/src/services/userAccount.service.js) selects the two editable fields. The [repository](backend/src/repositories/userAccount.repository.js) updates the MongoDB document and returns the saved profile.
 4. React updates Redux and closes the editor after success. On failure it shows the error next to the form. Refreshing the page restores the profile through `GET /account/me`.
 
-## Try the isolated portfolio demo
+## Run the isolated demo locally
 
 On macOS with Node.js and Docker Desktop, run [AccountManagement_Demo.command](AccountManagement_Demo.command) and open [the local demo](http://127.0.0.1:5180/). Choose **Try demo** to explore a fictional account. Each browser gets its own profile with a 30-minute deadline and an option to delete it immediately.
 
@@ -70,8 +72,8 @@ With the local API running against the disposable database, run the HTTP checks.
 
 | Test suite | What it covers |
 | --- | --- |
-| [52 Jest tests](backend/qa/guards.test.js) | Configuration, validation, cookie settings, session expiry, permissions, error messages and request limits |
-| [Demo safeguards](backend/qa/demo-config.test.js) | Database selection, HTTPS origin, cookies and limits |
+| [52 Jest tests for the API](backend/qa/guards.test.js) | Configuration, validation, cookie settings, session expiry, permissions, error messages and request limits |
+| [16 Jest tests for the demo](backend/qa/demo-config.test.js) | Database selection, HTTPS origin, cookies and limits |
 | [Demo integration checks](backend/qa/demo.mjs) | Separate browser profiles, stale tabs, session changes, reset and MongoDB TTL removal |
 | [45 HTTP checks](backend/qa/live.mjs) | Registration, sign-in, password changes, persistence, forum operations and access boundaries between two users |
 
