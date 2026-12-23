@@ -1,49 +1,21 @@
-import {model, Schema} from "mongoose";
-import bcrypt from 'bcrypt'
-import {USER} from "../config/constants.js";
+import {model, Schema} from 'mongoose';
+import {USER, ADMIN, MODERATOR} from '../config/constants.js';
 
 const userAccountSchema = new Schema({
-    _id: {
-        type: String,
-        required: true,
-        alias: 'login'
-    },
-    password: {
-        type: String,
-        required: true
-    },
-    firstName: {
-        type: String,
-        required: true
-    },
-    lastName: {
-        type: String,
-        required: true
-    },
-    roles: {
-        type: [String],
-        default: [USER]
-    }
+    _id: {type: String, required: true, alias: 'login'},
+    password: {type: String, required: true, select: false},
+    firstName: {type: String, required: true},
+    lastName: {type: String, required: true},
+    roles: {type: [String], enum: [USER, MODERATOR, ADMIN], default: [USER]},
+    // Expiry concerns the session only. A TTL index here would delete the entire user.
+    adminProvisioned: {type: Boolean, default: false},
+    sessionHash: {type: String, select: false, index: true, sparse: true},
+    sessionExpiresAt: {type: Date, select: false}
 }, {
     versionKey: false,
     toJSON: {
-        transform: (doc, ret) => {
-            ret.login = ret._id;
-            delete ret._id;
-            delete ret.password;
-        }
+        transform: (_doc, {_id, firstName, lastName, roles}) => ({login: _id, firstName, lastName, roles})
     }
-})
-
-userAccountSchema.pre('save', async function() {
-    if(this.isModified('password')) {
-        const salt = await bcrypt.genSalt(12);
-        this.password = await bcrypt.hash(this.password, salt);
-    }
-})
-
-userAccountSchema.methods.comparePassword = async function(plainTextPassword) {
-    return await bcrypt.compare(plainTextPassword, this.password);
-}
+});
 
 export default model('UserAccount', userAccountSchema, 'users');

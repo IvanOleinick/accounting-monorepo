@@ -1,22 +1,14 @@
-import UserAccount from '../models/userAccount.model.js';
+import users from '../repositories/userAccount.repository.js';
+import {signInRequired} from '../errors.js';
 
-const authentication = async (req, res, next) => {
-    if (req.path !== '/account/register') {
-        const authorization = req.headers.authorization;
-        if (!authorization || !authorization.startsWith('Basic ')) {
-            return res.status(401).json({message: 'Authorization required'});
-        }
-        const token = authorization.split(' ')[1];
-        const decodedToken = Buffer.from(token, 'base64').toString('ascii');
-        const [login, password] = decodedToken.split(':');
-        const userAccount = await UserAccount.findById(login);
-        if (!userAccount || !(await userAccount.comparePassword(password))) {
-            return res.status(401).json({message: 'Invalid credentials'});
-        }
-        req.headers.authorization = '';
-        req.principal = {username: login, roles: userAccount.roles};
+export default async function requireAuth(req, res, next) {
+    const digest = req.app.locals.cookies.read(req);
+    const user = digest && await users.bySession(digest);
+    if (!user) {
+        req.app.locals.cookies.clear(res);
+        throw signInRequired();
     }
-    return next();
+    req.principal = {username: user._id, roles: user.roles, digest};
+    req.account = user;
+    next();
 }
-
-export default authentication;

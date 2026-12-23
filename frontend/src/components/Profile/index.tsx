@@ -1,24 +1,54 @@
-import ProfileData from "./ProfileData.tsx";
-import UpdateUser from "./UpdateUser.tsx";
-import {useAppDispatch} from "../../app/hooks.ts";
-import {clearUser} from "../../features/user/userSlice.ts";
-import {clearToken} from "../../features/token/tokenSlice.ts";
+import {useState} from 'react'
+import {useAccountRequest, useAppDispatch} from '../../app/hooks'
+import {logout} from '../../features/api/accountApi'
+import {signedOut} from '../../features/user/userSlice'
+import type {UserProfile} from '../../utils/types'
+import EditProfile from './EditProfile'
+import ChangePassword from './ChangePassword'
 
-const Profile = () => {
-    const dispatch = useAppDispatch();
+function Profile({user}: {user: UserProfile}) {
+    const [mode, setMode] = useState<'view' | 'edit' | 'password'>('view')
+    const [notice, setNotice] = useState('')
+    const dispatch = useAppDispatch()
+    const {run, pending, error, clearError} = useAccountRequest()
 
-    const handleClickLogout = () => {
-        dispatch(clearUser());
-        dispatch(clearToken());
+    function close(message = '') {
+        setNotice(message)
+        clearError()
+        setMode('view')
     }
 
-    return (
-        <div>
-            <ProfileData/>
-            <button onClick={handleClickLogout}>Logout</button>
-            <UpdateUser/>
-        </div>
-    );
-};
+    function signOut() {
+        setNotice('')
+        void run(async () => {
+            await logout()
+            dispatch(signedOut())
+        })
+    }
 
-export default Profile;
+    if (mode === 'edit') return <EditProfile user={user} close={close}/>
+    if (mode === 'password') return <ChangePassword close={close}/>
+
+    return (
+        <>
+            <h1>Your profile</h1>
+            <div className="profile">
+                <p><strong>First name:</strong> {user.firstName}</p>
+                <p><strong>Last name:</strong> {user.lastName}</p>
+                <p><strong>Login:</strong> {user.login}</p>
+                <p><strong>Roles:</strong> {user.roles.join(', ') || 'None'}</p>
+            </div>
+            {notice && <p role="status">{notice}</p>}
+            {error && <p role="alert">Could not confirm logout. {error}</p>}
+            <div className="actions" aria-busy={pending}>
+                <button disabled={pending} onClick={() => setMode('edit')}>Edit profile</button>
+                <button className="secondary" disabled={pending} onClick={() => setMode('password')}>
+                    Change password
+                </button>
+            </div>
+            <button className="link" disabled={pending} onClick={signOut}>Logout</button>
+        </>
+    )
+}
+
+export default Profile

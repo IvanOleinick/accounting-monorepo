@@ -1,69 +1,25 @@
-# React + TypeScript + Vite
+# Account dashboard
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+This is the React and TypeScript client for [Account Management App](../README.md). Start the API and MongoDB first using the [local setup](../README.md#run-locally).
 
-Currently, two official plugins are available:
+## Where to start reading
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+| File | Responsibility |
+| --- | --- |
+| [main.tsx](src/main.tsx) | Removes the legacy browser state and starts the session check before rendering. |
+| [App.tsx](src/App.tsx) | Routes guests to sign-in and authenticated users to their profile. Offers a retry if the API is unavailable. |
+| [accountApi.ts](src/features/api/accountApi.ts) | Sends credentialed requests, handles HTTP errors and checks the profile response. |
+| [userSlice.ts](src/features/user/userSlice.ts) | Keeps the session status and the public fields of the current profile in Redux. |
+| [hooks.ts](src/app/hooks.ts) | Prevents duplicate submissions and handles an expired session. |
+| [validation.ts](src/utils/validation.ts) | Checks logins, names and the character and byte limits on new passwords. |
 
-## Expanding the ESLint configuration
+## Form behavior
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+- **Sign in** supports Enter. Registration shows the error if the login is already taken.
+- **Edit profile** starts with the current first and last names. Saving updates the view only after a successful response. Canceling keeps the existing profile.
+- **Change password** checks the confirmation locally. If the current password is wrong, the server returns 400 and the editor remains open.
+- **Logout** calls the API before clearing the profile. Reloading the page checks the server for an active session.
 
-```js
-export default tseslint.config([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+The browser sends the HttpOnly cookie automatically. Passwords stay out of Redux actions and persistent browser storage. The only client setting is the public API base URL in [.env.example](.env.example).
 
-      // Remove tseslint.configs.recommended and replace with this
-      ...tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      ...tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      ...tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
-
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
-
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default tseslint.config([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+From this directory, run `npm run build` for TypeScript checks and a production build, and `npm run lint` for ESLint. The integration checks in [backend/qa](../backend/qa/live.mjs) exercise HTTP endpoints. They do not render the React components.

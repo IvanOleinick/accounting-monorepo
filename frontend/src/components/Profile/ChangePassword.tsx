@@ -1,60 +1,49 @@
-import {useState} from "react";
-import {useAppDispatch} from "../../app/hooks.ts";
-import {changePassword} from "../../features/api/accountApi.ts";
+import type {FormEvent} from 'react'
+import {useAccountRequest} from '../../app/hooks'
+import {changePassword} from '../../features/api/accountApi'
+import {passwordHint, validatePassword} from '../../utils/validation'
+import EditorActions from './EditorActions'
 
-interface ChangePasswordProps {
-    close: () => void;
-}
+function ChangePassword({close}: {close: (message?: string) => void}) {
+    const {run, pending, error, clearError} = useAccountRequest()
 
-const ChangePassword = ({close}: ChangePasswordProps) => {
-    const [oldPassword, setOldPassword] = useState('');
-    const [newPassword, setNewPassword] = useState('');
-    const [confirmPassword, setConfirmPassword] = useState('');
-    const dispatch = useAppDispatch();
-
-    const handleClickSave = () => {
-        if (newPassword === confirmPassword) {
-            dispatch(changePassword({newPassword, oldPassword}));
-            close();
-        } else {
-            alert('Passwords do not match');
-        }
-    }
-
-    const handleClickClear = () => {
-        setOldPassword('');
-        setNewPassword('');
-        setConfirmPassword('');
+    function submit(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault()
+        const data = new FormData(event.currentTarget)
+        void run(async () => {
+            const oldPassword = String(data.get('oldPassword') ?? '')
+            const newPassword = String(data.get('newPassword') ?? '')
+            if (!oldPassword) throw new Error('Enter your old password.')
+            if (newPassword !== data.get('confirmPassword')) throw new Error('Passwords do not match.')
+            if (oldPassword === newPassword) throw new Error('Choose a password different from your old password.')
+            validatePassword(newPassword)
+            await changePassword(oldPassword, newPassword)
+            close('Password changed.')
+        })
     }
 
     return (
         <>
-            <label>Old password:
-                <input
-                    type="password"
-                    onChange={e => setOldPassword(e.target.value)}
-                    value={oldPassword}
-                />
-            </label>
-            <label>New password:
-                <input
-                    type="password"
-                    onChange={e => setNewPassword(e.target.value)}
-                    value={newPassword}
-                />
-            </label>
-            <label>Confirm password:
-                <input
-                    type="password"
-                    onChange={e => setConfirmPassword(e.target.value)}
-                    value={confirmPassword}
-                />
-            </label>
-            <button onClick={handleClickSave}>Save and Close</button>
-            <button onClick={close}>Close without Save</button>
-            <button onClick={handleClickClear}>Clear</button>
+            <h1>Change password</h1>
+            <form onSubmit={submit} onReset={clearError} noValidate aria-busy={pending}>
+                <fieldset disabled={pending}>
+                    <label>Old password:
+                        <input type="password" name="oldPassword" autoComplete="current-password" required/>
+                    </label>
+                    <label>New password:
+                        <input type="password" name="newPassword" autoComplete="new-password"
+                               aria-describedby="password-hint" required/>
+                    </label>
+                    <small id="password-hint">{passwordHint}</small>
+                    <label>Confirm password:
+                        <input type="password" name="confirmPassword" autoComplete="new-password" required/>
+                    </label>
+                    {error && <p role="alert">{error}</p>}
+                    <EditorActions close={close}/>
+                </fieldset>
+            </form>
         </>
-    );
-};
+    )
+}
 
-export default ChangePassword;
+export default ChangePassword

@@ -1,71 +1,43 @@
-import userAccountService from "../services/userAccount.service.js";
+import service from '../services/userAccount.service.js';
 
-class UserAccountController {
-    async register(req, res, next) {
-        try {
-            const userAccount = await userAccountService.register(req.body);
-            return res.status(201).json(userAccount);
-        } catch (err) {
-            return next(err);
-        }
-    }
+const start = (action, status) => async (req, res) => {
+    const {user, token} = await action(req.body);
+    req.app.locals.cookies.set(res, token);
+    res.status(status).json(user);
+};
+const role = add => async (req, res) => {
+    const user = await service.changeRole(req.principal, req.params, add);
+    res.json({login: user._id, roles: user.roles});
+};
 
-    async login(req, res, next) {
-        const userAccount = await userAccountService.getUser(req.principal.username);
-        return res.json(userAccount);
-    }
-
-    async deleteUser(req, res, next) {
-        try {
-            const userAccount = await userAccountService.removeUser(req.params.user);
-            return res.json(userAccount);
-        } catch (err) {
-            return next(err);
-        }
-    }
-
-    async updateUser(req, res, next) {
-        try {
-            const userAccount = await userAccountService.updateUser(req.params.user, req.body);
-            return res.json(userAccount);
-        } catch (err) {
-            return next(err);
-        }
-    }
-
-    async addRole(req, res, next) {
-        const {user, role} = req.params;
-        try {
-            const userRoles = await userAccountService.changeRoles(user, role, true);
-            return res.json(userRoles);
-        } catch (err) {
-            return next(err);
-        }
-    }
-
-    async deleteRole(req, res, next) {
-        const {user, role} = req.params;
-        try {
-            const userRoles = await userAccountService.changeRoles(user, role, false);
-            return res.json(userRoles);
-        } catch (err) {
-            return next(err);
-        }
-    }
-
-    async changePassword(req, res, next) {
-        await userAccountService.changePassword(req.principal.username, req.body.password);
-        return res.sendStatus(204);
-    }
-
-    async getUser(req, res, next) {
-        try {
-            const userAccount = await userAccountService.getUser(req.params.user);
-            return res.json(userAccount);
-        } catch (err) {
-            return next(err);
-        }
-    }
-}
-
-export default new UserAccountController();
+export default {
+    register: start(service.register, 201),
+    login: start(service.login, 200),
+    me(req, res) {
+        res.json(req.account);
+    },
+    async logout(req, res) {
+        const {cookies} = req.app.locals;
+        await service.logout(cookies.read(req));
+        cookies.clear(res);
+        res.status(204).end();
+    },
+    async changePassword(req, res) {
+        const token = await service.changePassword(req.principal, req.body);
+        req.app.locals.cookies.set(res, token);
+        res.status(204).end();
+    },
+    async getUser(req, res) {
+        res.json(await service.getUser(req.params.user));
+    },
+    async updateUser(req, res) {
+        res.json(await service.updateUser(req.params.user, req.body));
+    },
+    async deleteUser(req, res) {
+        const user = await service.deleteUser(req.params.user);
+        if (user._id === req.principal.username) req.app.locals.cookies.clear(res);
+        res.json(user);
+    },
+    addRole: role(true),
+    deleteRole: role(false)
+};

@@ -1,38 +1,25 @@
 import UserAccount from '../models/userAccount.model.js';
 
-class UserAccountRepository {
-    async addUser(user) {
-        const userAccount = new UserAccount(user);
-        return userAccount.save();
-    }
+const updated = {returnDocument: 'after', runValidators: true};
+const active = sessionHash => ({sessionHash, sessionExpiresAt: {$gt: new Date()}});
 
-    async findUser(login) {
-        return UserAccount.findById(login);
-    }
-
-    async removeUser(login) {
-        return UserAccount.findByIdAndDelete(login);
-    }
-
-    async updateUser(login, user){
-        return UserAccount.findByIdAndUpdate(login, user, {new: true});
-    }
-
-    async addRole(login, role) {
-        return UserAccount.findByIdAndUpdate(login, {$addToSet: {roles: role}}, {new: true});
-    }
-
-    async removeRole(login, role) {
-        return UserAccount.findByIdAndUpdate(login, {$pull: {roles: role}}, {new: true});
-    }
-
-    async changePassword(login, password) {
-        const user = await UserAccount.findById(login);
-        if(user){
-            user.password = password;
-            return await user.save();
-        }
-    }
-}
-
-export default new UserAccountRepository();
+export default {
+    create: data => UserAccount.create(data),
+    byLogin: login => UserAccount.findById(login),
+    forPassword: login => UserAccount.findById(login).select('+password'),
+    bySession: digest => UserAccount.findOne(active(digest)),
+    // Match the verified password as well, so a concurrent reset cannot log a user back in.
+    startSession: (user, fields) => UserAccount.findOneAndUpdate(
+        {_id: user._id, password: user.password}, {$set: fields}, updated),
+    endSession: sessionHash => UserAccount.updateOne({sessionHash}, {
+        $unset: {sessionHash: 1, sessionExpiresAt: 1}
+    }),
+    changePassword: (user, digest, fields) => UserAccount.findOneAndUpdate(
+        {_id: user._id, password: user.password, ...active(digest)}, {$set: fields}, updated),
+    updateProfile: (login, data) => UserAccount.findByIdAndUpdate(login, {$set: data}, updated),
+    deleteUser: login => UserAccount.findByIdAndDelete(login),
+    changeRole: (login, role, add) => UserAccount.findByIdAndUpdate(login, {
+        [add ? '$addToSet' : '$pull']: {roles: role},
+        $unset: {sessionHash: 1, sessionExpiresAt: 1}
+    }, updated)
+};

@@ -1,30 +1,24 @@
-const errorHandler = (err, req, res, next) => {
-    console.log(err.stack);
+import {HttpError, unavailable} from '../errors.js';
 
-    if (err.message && err.message.includes('not found')) {
-        return res.status(404).json({
-            status: 'Not found',
-            code: 404,
-            message: err.message,
-            path: req.path
-        });
+const databaseErrors = new Set([
+    'MongoNetworkError', 'MongoNetworkTimeoutError', 'MongoServerSelectionError',
+    'MongooseServerSelectionError', 'MongoNotConnectedError', 'MongoTopologyClosedError'
+]);
+
+function publicError(error) {
+    if (error instanceof HttpError) return error;
+    if (error.type === 'entity.too.large') return new HttpError(413, 'Request is too large.');
+    if (error.status === 415) return new HttpError(415, 'Unsupported content type.');
+    if (error.status === 400 || error.name === 'ValidationError' || error.name === 'CastError') {
+        return new HttpError(400, 'Invalid request.');
     }
-
-    if (err.message && err.message.includes('login already exists')) {
-        return res.status(409).json({
-            status: 'Conflict',
-            code: 409,
-            message: err.message,
-            path: req.path
-        });
-    }
-
-    return res.status(500).json({
-        status: 'Internal server error',
-        code: 500,
-        message: err.message,
-        path: req.path
-    });
+    if (databaseErrors.has(error.name)) return unavailable();
+    return new HttpError(500, 'Unable to complete the request. Please try again.');
 }
 
-export default errorHandler;
+export default function errorHandler(error, req, res, next) {
+    if (res.headersSent) return next(error);
+    const {status, message} = publicError(error);
+    if (status >= 500) console.error('Request failed', req.method, status);
+    res.status(status).json({code: status, message});
+}

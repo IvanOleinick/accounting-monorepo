@@ -1,47 +1,49 @@
-import {useState} from "react";
-import {useAppDispatch} from "../../app/hooks.ts";
-import {updateUser} from "../../features/api/accountApi.ts";
+import type {FormEvent} from 'react'
+import {useAccountRequest, useAppDispatch} from '../../app/hooks'
+import {updateUser} from '../../features/api/accountApi'
+import {setProfile} from '../../features/user/userSlice'
+import type {UserProfile} from '../../utils/types'
+import {readNames} from '../../utils/validation'
+import NameFields from '../NameFields'
+import EditorActions from './EditorActions'
 
-interface EditProfileProps {
-    close: () => void;
+interface Props {
+    user: UserProfile
+    close: (message?: string) => void
 }
 
-const EditProfile = ({close}: EditProfileProps) => {
-    const [firstName, setFirstName] = useState('');
-    const [lastName, setLastName] = useState('');
-    const dispatch = useAppDispatch();
+function EditProfile({user, close}: Props) {
+    const dispatch = useAppDispatch()
+    const {run, pending, error, clearError} = useAccountRequest()
 
-    const handleClickSave = () => {
-        dispatch(updateUser({firstName, lastName}));
-        close();
+    function submit(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault()
+        const data = new FormData(event.currentTarget)
+        void run(async () => {
+            const profile = await updateUser(user.login, readNames(data))
+            dispatch(setProfile(profile))
+            close('Profile updated.')
+        })
     }
 
-    const handleClickClear = () => {
-        setFirstName('');
-        setLastName('');
+    function clear(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault()
+        for (const input of event.currentTarget.querySelectorAll('input')) input.value = ''
+        clearError()
     }
 
     return (
         <>
-            <label>First name:
-                <input
-                    type="text"
-                    onChange={e => setFirstName(e.target.value)}
-                    value={firstName}
-                />
-            </label>
-            <label>Last name:
-                <input
-                    type="text"
-                    onChange={e => setLastName(e.target.value)}
-                    value={lastName}
-                />
-            </label>
-            <button onClick={handleClickSave}>Save and Close</button>
-            <button onClick={close}>Close without Save</button>
-            <button onClick={handleClickClear}>Clear</button>
+            <h1>Edit profile</h1>
+            <form onSubmit={submit} onReset={clear} noValidate aria-busy={pending}>
+                <fieldset disabled={pending}>
+                    <NameFields initial={user}/>
+                    {error && <p role="alert">{error}</p>}
+                    <EditorActions close={close}/>
+                </fieldset>
+            </form>
         </>
-    );
-};
+    )
+}
 
-export default EditProfile;
+export default EditProfile

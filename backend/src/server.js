@@ -1,53 +1,41 @@
-import express, {Router} from 'express'
-import mongoose from 'mongoose'
-import config from "./config/config.js"
-import postRoutes from "./routes/post.routes.js"
-import userAccountRoutes from "./routes/userAccount.routes.js";
-import errorHandler from "./middlewares/error.middleware.js";
-import authentication from "./middlewares/authentication.middleware.js";
-import {createAdmin} from "./config/initAdmin.js";
-import authorization from "./middlewares/authorization.middleware.js";
-import {ADMIN, MODERATOR} from "./config/constants.js";
-import cors from "cors";
-import corsOptions from "./config/corsOptions.js";
+import dotenv from 'dotenv';
+import mongoose from 'mongoose';
+import {once} from 'node:events';
+import {createApp} from './app.js';
+import {readConfig} from './config/config.js';
 
-const authorizationRouter = Router();
-const app = express()
+dotenv.config({quiet: true});
+mongoose.set('bufferCommands', false);
 
-
-app.use(express.json());
-app.use(cors(corsOptions));
-
-app.use(authentication);
-// app.use(/^\/account\/user\/\w+\/role\/w+$/, authorization.hasRole(ADMIN))
-authorizationRouter.all('/account/user/:user/role/:role', authorization.hasRole(ADMIN))
-authorizationRouter.patch(['/account/user/:user', '/account/user/:user'], authorization.isOwner('user'))
-authorizationRouter.delete('/account/user/:user', authorization.isOwnerOrHasRole('user', ADMIN))
-authorizationRouter.post('/forum/post/:author', authorization.isOwner('author'))
-// authorizationRouter.patch('/post/:id/comment/:commenter',authorization.isOwner('author'))
-authorizationRouter.patch('/post/:id', authorization.isPostAuthor('id'))
-authorizationRouter.delete('/post/:id', authorization.isPostAuthorOrHasRole('id', MODERATOR))
-
-
-app.use(authorizationRouter)
-
-app.use('/forum', postRoutes);
-app.use('/account', userAccountRoutes);
-app.use(errorHandler)
-
-const connectDB = async () => {
+async function startServer() {
+    let config;
     try {
-        await mongoose.connect(config.mongodb.uri, config.mongodb.db)
-        await createAdmin();
-        console.log('MongoDB connected successfully')
-    } catch (error) {
-        console.log('MongoDB connection error', error)
+        config = readConfig();
+    } catch {
+        console.error('Invalid configuration. Check MONGO_URI, CLIENT_ORIGIN and PORT.');
+        process.exitCode = 1;
+        return;
+    }
+    try {
+        await mongoose.connect(config.uri, {
+            ...(config.dbName ? {dbName: config.dbName} : {}),
+            serverSelectionTimeoutMS: 5000
+        });
+        await mongoose.connection.db.command({ping: 1});
+        console.log('MongoDB connected successfully');
+        const server = createApp(config).listen(config.port, config.host);
+        await once(server, 'listening');
+        console.log('Server started on port ' + config.port);
+        const stop = () => {
+            server.close(async () => { await mongoose.disconnect(); });
+        };
+        process.once('SIGTERM', stop);
+        process.once('SIGINT', stop);
+    } catch {
+        console.error('Server startup failed. Check MongoDB connectivity and the listening port.');
+        await mongoose.disconnect().catch(() => {});
+        process.exitCode = 1;
     }
 }
 
-const startServer = async () => {
-    await connectDB()
-    app.listen(config.port, () => console.log(`Server started on port ${config.port}. Press Ctrl-C to finish`));
-}
-
-startServer()
+startServer();

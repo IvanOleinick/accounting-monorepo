@@ -1,66 +1,49 @@
 import postRepository from '../repositories/post.repository.js';
+import {HttpError} from '../errors.js';
+
+function requirePost(post) {
+    if (!post) throw new HttpError(404, 'Post not found.');
+    return post;
+}
 
 class PostService {
-    async createPost(author, data) {
-        return await postRepository.createPost({...data, author});
+    async createPost(author, {title, content, tags}) {
+        return postRepository.createPost({title, content, tags, author});
     }
 
     async getPostById(id) {
-        const post = await postRepository.findPostById(id);
-        if(!post) {
-            throw new Error(`Post with id ${id} not found`)
-        }
-        return post;
+        return requirePost(await postRepository.findPostById(id));
     }
 
     async addLike(postId) {
-        const post = await postRepository.addLike(postId);
-        if (!post) {
-            throw new Error(`Post with id ${postId} not found`);
-        }
-        return post;
+        return requirePost(await postRepository.addLike(postId));
     }
 
     async getPostsByAuthor(author) {
-        return await postRepository.findPostByAuthor(author);
+        return postRepository.findPostByAuthor(author);
     }
 
     async addComment(postId, commenter, message) {
-        const comment = {user: commenter, message};
-        const post = await postRepository.addComment(postId, comment);
-        if (!post) {
-            throw new Error(`Post with id ${postId} not found`);
-        }
-        return post;
+        return requirePost(await postRepository.addComment(postId, {user: commenter, message}));
     }
 
     async deletePost(postId) {
-        const post = await postRepository.deletePost(postId);
-        if(!post) {
-            throw new Error(`Post with id ${postId} not found`)
-        }
-        return post;
+        return requirePost(await postRepository.deletePost(postId));
     }
 
-    async getPostsByTags(tagsString) {
-        const tags = tagsString.split(',').map(tag => tag.trim().toLowerCase());
-        return await postRepository.findPostsByTags(tags);
+    async getPostsByTags(values) {
+        const tags = [values].flat().flatMap(value => value.split(','))
+            .map(tag => tag.trim().toLowerCase()).filter(Boolean);
+        return postRepository.findPostsByTags(tags);
     }
 
     async getPostsByPeriod(dateFrom, dateTo) {
-        return await postRepository.findPostsByPeriod(new Date(dateFrom), new Date(dateTo));
+        return postRepository.findPostsByPeriod(new Date(dateFrom), new Date(dateTo));
     }
 
     async updatePost(postId, data) {
-        const post = await postRepository.findPostById(postId);
-        if (!post) {
-            throw new Error(`Post with id ${postId} not found`);
-        }
-        if (data.tags) {
-            data.tags.push(...post.tags);
-        }
-        return await postRepository.updatePost(postId, data);
+        return requirePost(await postRepository.updatePost(postId, data));
     }
 }
 
-export default new PostService()
+export default new PostService();

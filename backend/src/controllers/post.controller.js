@@ -3,7 +3,7 @@ import postService from "../services/post.service.js";
 class PostController {
     async createPost(req, res, next) {
         try {
-            const post = await postService.createPost(req.params.author, req.body);
+            const post = await postService.createPost(req.principal.username, req.body);
             return res.status(201).json(post);
         } catch (error) {
             return next(error);
@@ -48,7 +48,7 @@ class PostController {
 
     async addComment(req, res, next) {
         try {
-            const post = await postService.addComment(req.params.id, req.params.commenter, req.body.message);
+            const post = await postService.addComment(req.params.id, req.principal.username, req.body.message);
             return res.json(post);
         } catch (err) {
             return next(err);
@@ -56,14 +56,8 @@ class PostController {
     }
 
     async getPostsByTags(req, res, next) {
-        let values;
-        if (Array.isArray(req.query.values)) {
-            values = req.query.values.reduce((acc, item) => acc + ',' + item);
-        } else {
-            values = req.query.values;
-        }
         try {
-            const posts = await postService.getPostsByTags(values);
+            const posts = await postService.getPostsByTags(req.query.values);
             return res.json(posts);
         } catch (err) {
             return next(err);

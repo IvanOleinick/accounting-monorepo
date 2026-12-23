@@ -1,35 +1,20 @@
-import postService from "../services/post.service.js";
+import postService from '../services/post.service.js';
+import {denied} from '../errors.js';
 
-class Authorization {
-    hasRole(role) {
-        return (req, res, next) => req.principal.roles.includes(role.toUpperCase().trim()) ? next() : res.status(403).send('Access denied');
-    }
-    isOwner(paramName){
-        return(req,res,next) => req.params[paramName] === req.principal.username ? next() : res.status(403).send('Access denied')
-    }
-    isOwnerOrHasRole(paramName, role){
-        return (req, res, next) => {
-            const isOwner = req.params[paramName] === req.principal.username;
-            const hasRole = req.principal.roles.includes(role.toUpperCase().trim());
-            return isOwner || hasRole ? next() : res.status(403).send('Access denied');
-        }
-    }
-    isPostAuthor(PostIdParam){
-        return async(req,res,next) =>{
-            const postId=req.params[PostIdParam];
-            const post = await postService.getPostById(postId);
-            return post.author === req.principal.username ? next() : res.status(403).send('Access denied');
-        }
-    }
-    isPostAuthorOrHasRole(PostIdParam, role){
-        return async(req,res,next) =>{
-            const postId=req.params[PostIdParam];
-            const post = await postService.getPostById(postId);
-            const isOwner = post.author === req.principal.username;
-            const hasRole = req.principal.roles.includes(role.toUpperCase().trim());
-            return isOwner || hasRole ? next() : res.status(403).send('Access denied');
-        }
-    }
-}
+const authorize = predicate => async (req, res, next) => {
+    if (!await predicate(req)) throw denied();
+    next();
+};
+const hasRole = (req, role) => Boolean(role && req.principal.roles.includes(role));
+const owner = (param, role) => authorize(req =>
+    req.params[param] === req.principal.username || hasRole(req, role));
+const author = (param, role) => authorize(async req => {
+    const post = await postService.getPostById(req.params[param]);
+    return post.author === req.principal.username || hasRole(req, role);
+});
 
-export default new Authorization();
+export default {
+    hasRole: role => authorize(req => hasRole(req, role)),
+    isOwner: owner, isOwnerOrHasRole: owner,
+    isPostAuthor: author, isPostAuthorOrHasRole: author
+};

@@ -1,42 +1,99 @@
-#root {
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 2rem;
-  text-align: center;
+main {
+    width: min(100%, 29rem);
+    min-width: 0;
+    padding: clamp(1.25rem, 5vw, 2.5rem);
+    border: 1px solid #dce6ee;
+    border-radius: 1rem;
+    background: white;
+    box-shadow: 0 8px 28px rgb(28 53 84 / 7%);
+    overflow-wrap: anywhere;
 }
 
-.logo {
-  height: 6em;
-  padding: 1.5em;
-  will-change: filter;
-  transition: filter 300ms;
-}
-.logo:hover {
-  filter: drop-shadow(0 0 2em #646cffaa);
-}
-.logo.react:hover {
-  filter: drop-shadow(0 0 2em #61dafbaa);
+h1 {
+    font-size: clamp(1.6rem, 4vw, 2rem);
+    letter-spacing: -0.035em;
+    line-height: 1.2;
+    margin-bottom: 1.5rem;
 }
 
-@keyframes logo-spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
+fieldset {
+    min-width: 0;
+    border: 0;
+    padding: 0;
+    margin: 0;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  a:nth-of-type(2) .logo {
-    animation: logo-spin infinite 20s linear;
-  }
+label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 1rem;
 }
 
-.card {
-  padding: 2em;
+small {
+    display: block;
+    margin: -0.5rem 0 1rem;
+    color: var(--muted);
+    font-size: 0.875rem;
 }
 
-.read-the-docs {
-  color: #888;
+.actions {
+    display: flex;
+    gap: 0.7rem;
+    flex-wrap: wrap;
+    margin-top: 1.5rem;
+}
+
+.actions button { flex: 1 1 auto; }
+
+.secondary {
+    background: white;
+    color: var(--accent);
+    border-color: var(--line);
+}
+
+.secondary:hover:enabled { background: #f0f6fa; }
+
+.link {
+    display: block;
+    margin: 0.75rem auto -0.5rem;
+    font-size: 0.9375rem;
+    color: var(--accent);
+    background: transparent;
+}
+
+.link:hover:enabled {
+    color: var(--hover);
+    background: transparent;
+    text-decoration: underline;
+    text-underline-offset: 0.25rem;
+}
+
+.profile > p {
+    padding-block: 0.75rem;
+    border-top: 1px solid var(--line);
+}
+
+.profile strong {
+    display: inline-block;
+    min-width: 6.75rem;
+    color: var(--muted);
+    font-weight: 600;
+}
+
+[role="alert"], [role="status"] {
+    padding: 0.7rem 0.9rem;
+    border-radius: 0.45rem;
+    margin-bottom: 1rem;
+    background: #e8f6f1;
+    color: #165841;
+    font-size: 0.9375rem;
+}
+
+[role="alert"] {
+    background: #fff1ee;
+    color: #902d22;
+}
+
+@media (max-width: 28rem) {
+    .actions button { flex-basis: 100%; }
 }
