@@ -33,7 +33,8 @@ export function createDemoApp({clientOrigin, production}) {
         res.set({
             'Cache-Control': 'no-store',
             'Content-Security-Policy': "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
-            'Referrer-Policy': 'no-referrer',
+            // With no-referrer, Safari sends Origin: null on same-origin POST and PATCH.
+            'Referrer-Policy': 'same-origin',
             'X-Content-Type-Options': 'nosniff',
             'X-Robots-Tag': 'noindex, nofollow'
         });

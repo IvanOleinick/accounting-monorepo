@@ -28,6 +28,16 @@ async function verify(server, accounts) {
     const indexes = await accounts.indexes();
     assert(indexes.some(index => index.key.expiresAt === 1 && index.expireAfterSeconds === 0),
         'Missing TTL index on expiresAt');
+    // Supertest sets Origin explicitly, while Safari derives it from the HTML policy.
+    for (const page of ['/', '/profile']) {
+        await request(server).get(page).expect(200).expect('Referrer-Policy', 'same-origin');
+    }
+    for (const source of ['null', 'https://other.example']) {
+        await request(server).post('/account/register')
+            .set('Origin', source).set('X-Requested-With', 'XMLHttpRequest')
+            .send(signup('Alex')).expect(403);
+    }
+    console.log('OK  Demo pages preserve same-origin requests and reject untrusted origins');
     const browser = () => request.agent(server)
         .set('Origin', origin).set('X-Requested-With', 'XMLHttpRequest').timeout(10000);
     const first = browser();
